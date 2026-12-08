@@ -175,7 +175,11 @@ class OverlayManager @Inject constructor(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             Gravity.TOP or Gravity.START
-        ).apply { x = 24; y = 240 }
+        ).apply {
+            x = 24
+            y = 240
+            flags = flags or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+        }
         val owner = OverlayLifecycleOwner()
         val view = ComposeView(context).apply {
             setViewTreeLifecycleOwner(owner)
@@ -277,19 +281,19 @@ class OverlayManager @Inject constructor(
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     actions.filter { it.type == GestureType.SWIPE }.forEach { a ->
                         val color = if (highlight == a.stepOrder) Color(0xFFFF5500) else Color(0x88FF5500)
-                        drawLine(color = color, start = Offset(a.startX, a.startY), end = Offset(a.endX, a.endY), strokeWidth = 3f)
-                        // arrow head
                         val dx = a.endX - a.startX
                         val dy = a.endY - a.startY
-                        val len = kotlin.math.hypot(dx, dy).coerceAtLeast(1f)
+                        val len = kotlin.math.hypot(dx.toDouble(), dy.toDouble()).toFloat().coerceAtLeast(1f)
                         val ux = dx / len
                         val uy = dy / len
                         val px = -uy
                         val py = ux
-                        val ah = 18f
-                        val tip = Offset(a.endX, a.endY)
-                        val l = Offset(a.endX - ux * ah + px * ah * 0.5f, a.endY - uy * ah + py * ah * 0.5f)
-                        val r = Offset(a.endX - ux * ah - px * ah * 0.5f, a.endY - uy * ah - py * ah * 0.5f)
+                        val nodeRadius = 23.dp.toPx()
+                        val ah = 16f
+                        val tip = Offset(a.endX - ux * nodeRadius, a.endY - uy * nodeRadius)
+                        val l = Offset(tip.x - ux * ah + px * ah * 0.45f, tip.y - uy * ah + py * ah * 0.45f)
+                        val r = Offset(tip.x - ux * ah - px * ah * 0.45f, tip.y - uy * ah - py * ah * 0.45f)
+                        drawLine(color = color, start = Offset(a.startX, a.startY), end = tip, strokeWidth = 4f)
                         drawLine(color, tip, l, strokeWidth = 3f)
                         drawLine(color, tip, r, strokeWidth = 3f)
                     }
@@ -305,13 +309,15 @@ class OverlayManager @Inject constructor(
         val y = (if (isEnd) action.endY else action.startY).roundToInt() - sizePx / 2
         val existing = nodeViews[key]
         if (existing != null) {
-            existing.lp.x = x
-            existing.lp.y = y
+            if (!existing.dragging) {
+                existing.lp.x = x
+                existing.lp.y = y
+            }
             existing.action = action
             existing.isEnd = isEnd
             existing.label = label
             existing.view.setContent { NodeContent(label, _highlightStep.value == action.stepOrder, onClick = { _editingAction.value = action }) }
-            runCatching { wm.updateViewLayout(existing.view, existing.lp) }
+            if (!existing.dragging) runCatching { wm.updateViewLayout(existing.view, existing.lp) }
             applyTouchableFlag(existing.lp, touchable)
             runCatching { wm.updateViewLayout(existing.view, existing.lp) }
             return
@@ -319,7 +325,9 @@ class OverlayManager @Inject constructor(
         val lp = baseLayoutParams(sizePx, sizePx, Gravity.TOP or Gravity.START).apply {
             this.x = x
             this.y = y
-            flags = flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+            flags = flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
             if (!touchable) flags = flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
         }
         val owner = OverlayLifecycleOwner()
@@ -346,6 +354,7 @@ class OverlayManager @Inject constructor(
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     downRawX = e.rawX; downRawY = e.rawY; startX = h.lp.x; startY = h.lp.y; moved = false
+                    h.dragging = false
                     return true
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -353,6 +362,7 @@ class OverlayManager @Inject constructor(
                     val dy = (e.rawY - downRawY).roundToInt()
                     if (kotlin.math.abs(dx) > 6 || kotlin.math.abs(dy) > 6) moved = true
                     if (moved) {
+                        h.dragging = true
                         h.lp.x = startX + dx
                         h.lp.y = startY + dy
                         runCatching { wm.updateViewLayout(h.view, h.lp) }
@@ -362,6 +372,7 @@ class OverlayManager @Inject constructor(
                     return true
                 }
                 MotionEvent.ACTION_UP -> {
+                    h.dragging = false
                     if (!moved) {
                         v.performClick()
                         _editingAction.value = h.action
@@ -369,6 +380,11 @@ class OverlayManager @Inject constructor(
                     } else {
                         updateActionPositionFromHandle(h, commit = true)
                     }
+                    return true
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    h.dragging = false
+                    renderConnector()
                     return true
                 }
             }
@@ -636,7 +652,8 @@ class OverlayManager @Inject constructor(
         val owner: OverlayLifecycleOwner,
         var action: GestureAction,
         var isEnd: Boolean,
-        var label: String
+        var label: String,
+        var dragging: Boolean = false
     )
 }
 

@@ -73,6 +73,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -82,6 +85,7 @@ import com.autoclicker.pro.domain.GestureType
 import com.autoclicker.pro.engine.GestureExecutionEngine
 import com.autoclicker.pro.domain.ScriptProfile
 import com.autoclicker.pro.service.AutoClickAccessibilityService
+import com.autoclicker.pro.service.ServiceBridge
 import com.autoclicker.pro.util.SystemHelpers
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -94,6 +98,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        hideNavigationBars()
+        window.decorView.post { hideNavigationBars() }
         setContent {
             val viewModel = remember { MainViewModel(repository, engine, applicationContext) }
             val darkMode by viewModel.darkMode.collectAsState()
@@ -101,6 +108,22 @@ class MainActivity : ComponentActivity() {
                 DashboardScreen(viewModel = viewModel)
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        hideNavigationBars()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideNavigationBars()
+    }
+
+    private fun hideNavigationBars() {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.navigationBars())
     }
 }
 
@@ -160,12 +183,19 @@ fun DashboardScreen(viewModel: MainViewModel) {
     DisposableEffect(lifecycleOwner) {
         val obs = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) permVersion++ }
         lifecycleOwner.lifecycle.addObserver(obs)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+        ServiceBridge.onOverlayClosed = { permVersion++ }
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(obs)
+            ServiceBridge.onOverlayClosed = null
+        }
     }
 
     val serviceRunning = remember(permVersion, engineState) {
         AutoClickAccessibilityService.instance != null &&
             (engineState is EngineState.Running || engineState is EngineState.Countdown || engineState is EngineState.Paused)
+    }
+    val overlayShown = remember(permVersion, engineState) {
+        AutoClickAccessibilityService.instance?.overlayManager?.isShowing == true
     }
     val accessibilityOn = remember(permVersion) { SystemHelpers.isAccessibilityServiceEnabled(context) }
     val overlayOn = remember(permVersion) { SystemHelpers.canDrawOverlays(context) }
@@ -186,7 +216,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
 
     fun showToast(msg: String) { Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() }
 
-    fun ensurePermissionsAndStart(profile: ScriptProfile): Boolean {
+    fun ensurePermissionsAndShowOverlay(profile: ScriptProfile): Boolean {
         if (!SystemHelpers.canDrawOverlays(context)) {
             showToast("Izin tampil di atas aplikasi lain diperlukan")
             runCatching { context.startActivity(SystemHelpers.overlaySettingsIntent(context)) }
@@ -207,17 +237,16 @@ fun DashboardScreen(viewModel: MainViewModel) {
             runCatching { context.startActivity(SystemHelpers.accessibilitySettingsIntent()) }
             return false
         }
-        val profileToRun = profile.copy(
+        val profileToShow = profile.copy(
             actions = profile.actions.mapIndexed { i, a -> a.copy(stepOrder = i + 1, durationMs = a.durationMs.coerceAtLeast(1L), delayAfterMs = a.delayAfterMs.coerceAtLeast(1L), repeatCount = a.repeatCount.coerceAtLeast(1)) }
         )
-        svc.startProfile(profileToRun)
-        svc.showOverlay(profileToRun)
+        svc.showOverlay(profileToShow)
         permVersion++
         return true
     }
 
-    fun stopClicker() {
-        AutoClickAccessibilityService.instance?.stopEngine("Dihentikan pengguna")
+    fun hideOverlayOnly() {
+        AutoClickAccessibilityService.instance?.overlayManager?.hide()
         permVersion++
     }
 
@@ -255,17 +284,17 @@ fun DashboardScreen(viewModel: MainViewModel) {
                 Box(Modifier.fillMaxWidth().height(1.dp).background(c.border))
                 Box(modifier = Modifier.padding(12.dp).fillMaxWidth()) {
                     Button(
-                        onClick = { if (serviceRunning) stopClicker() else ensurePermissionsAndStart(draft) },
+                        onClick = { if (overlayShown) hideOverlayOnly() else ensurePermissionsAndShowOverlay(draft) },
                         modifier = Modifier.fillMaxWidth().height(54.dp),
                         shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (serviceRunning) c.danger else c.primary,
+                            containerColor = if (overlayShown) c.danger else c.primary,
                             contentColor = c.onPrimary
                         ),
-                        border = BorderStroke(1.dp, (if (serviceRunning) c.danger else c.primary).copy(alpha = 0.8f))
+                        border = BorderStroke(1.dp, (if (overlayShown) c.danger else c.primary).copy(alpha = 0.8f))
                     ) {
                         Text(
-                            if (serviceRunning) "HENTIKAN LAYANAN" else "MULAI LAYANAN",
+                            if (overlayShown) "SEMBUNYIKAN OVERLAY" else "TAMPILKAN OVERLAY",
                             fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.SansSerif,
                             letterSpacing = (-0.3).sp
@@ -306,7 +335,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PillButton("SIMPAN PROFIL", c.primary, Modifier.weight(1f)) { viewModel.persistCurrentProfile() }
-                    PillButton("OVERLAY", c.surfaceVariant, Modifier.weight(1f)) { ensurePermissionsAndStart(draft); AutoClickAccessibilityService.instance?.showOverlay(draft) }
+                    PillButton("OVERLAY", c.surfaceVariant, Modifier.weight(1f)) { ensurePermissionsAndShowOverlay(draft) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PillButton("+ KLIK", c.surfaceVariant, Modifier.weight(1f)) { viewModel.addClick(cx, cy) }

@@ -16,7 +16,7 @@ Link download langsung: https://github.com/Xzrii1/AutoClicker-Z/raw/main/AutoCli
 
 ### Gestur & siklus
 
-- **Klik** dan **swipe** berurutan dengan posisi presisi.
+- **Klik** dan **swipe** berurutan dengan posisi presisi; node dapat ditempatkan/digeser bebas.
 - Durasi gestur, jeda setelah setiap gestur, dan `repeatCount`.
 - Urutan aksi `1, 2, 3, ...`; pengulangan satu node selesai sebelum lanjut ke node berikutnya.
 - **Unlimited loop** (`0`) atau jumlah siklus penuh `N`.
@@ -106,8 +106,11 @@ Opsi anti-deteksi bersifat tambahan dan memiliki batas aman:
 
 Tombol utama:
 
-- **MULAI LAYANAN** `#FF5500`, tinggi `54.dp`, radius `8.dp`
-- **HENTIKAN LAYANAN** `#E53935`
+- **TAMPILKAN OVERLAY** `#FF5500`, tinggi `54.dp`, radius `8.dp`
+- **SEMBUNYIKAN OVERLAY** `#E53935`
+- Tombol ini hanya menampilkan/menyembunyikan Floating Bar; **tidak memulai auto clicker**
+- Auto clicker dimulai/dipause melalui **Play/Pause** di Floating Bar; hentikan via **Volume Bawah**, fail-safe, atau sesi selesai
+- Navigation bar HP di-hide saat aplikasi dibuka; swipe dapat menampilkan sementara
 
 Top bar:
 
@@ -214,15 +217,16 @@ android:accessibilityFlags="flagDefault|flagRetrieveInteractiveWindows|flagReque
 ## Cara pakai
 
 1. Buka **Auto Clicker Pro**.
-2. Beri nama profil.
-3. Tambahkan node **Klik** atau **Swipe** dari Floating Bar, atau dari dashboard.
-4. Drag node ke posisi tujuan. Untuk swipe, atur `A` (awal) dan `B` (akhir).
-5. Edit durasi, jeda, dan pengulangan per node.
-6. Atur loop, countdown, auto-stop, anti-deteksi, dan fail-safe.
-7. Tekan **Play** di Floating Bar atau **MULAI LAYANAN** di dashboard.
-8. Tekan **Pause/Resume**, **Stop**, **Volume Bawah**, atau trigger fail-safe untuk mematikan.
-9. Simpan profil; muat ulang kapan saja dari **Save/Load Profil** atau **Profil Tersimpan**.
-10. Export/Import JSON untuk backup atau perangkat lain.
+2. Tekan **TAMPILKAN OVERLAY**.
+3. Beri nama profil.
+4. Tambahkan node **Klik** atau **Swipe** dari Floating Bar, atau dari dashboard.
+5. Drag node ke posisi tujuan. Untuk swipe, atur `A` (awal) dan `B` (akhir).
+6. Edit durasi, jeda, dan pengulangan per node.
+7. Atur loop, countdown, auto-stop, anti-deteksi, dan fail-safe.
+8. Tekan **Play** di Floating Bar untuk memulai auto clicker.
+9. Tekan **Pause/Resume**; hentikan dengan **Volume Bawah**, trigger fail-safe, atau tunggu sesi selesai.
+10. Simpan profil; muat ulang kapan saja dari **Save/Load Profil** atau **Profil Tersimpan**.
+11. Export/Import JSON untuk backup atau perangkat lain.
 
 Gunakan hanya pada aplikasi/perangkat yang memang Anda kontrol dan patuhi ketentuan layanan serta hukum yang berlaku. Pengguna bertanggung jawab atas sesi otomatisasi yang dijalankan.
 
