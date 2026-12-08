@@ -109,7 +109,7 @@ class OverlayManager @Inject constructor(
     var onAddClick: ((Float, Float) -> Unit)? = null
     var onAddSwipe: ((Float, Float, Float, Float) -> Unit)? = null
     var onRemoveLast: (() -> Unit)? = null
-    var onSave: (() -> Unit)? = null
+    var onSave: ((String) -> Unit)? = null
     var onLoad: (() -> Unit)? = null
     var onLoadProfile: ((Long) -> Unit)? = null
     var onClose: (() -> Unit)? = null
@@ -120,6 +120,9 @@ class OverlayManager @Inject constructor(
     private val _hideTargetNodes = mutableStateOf(false)
     private val _engineState = mutableStateOf<EngineState>(EngineState.Idle)
     private val _actions = mutableStateOf<List<GestureAction>>(emptyList())
+    private val _profileName = mutableStateOf("Profil Baru")
+    private val _isSaved = mutableStateOf(false)
+    private val _showSavePanel = mutableStateOf(false)
     private val _highlightStep = mutableStateOf<Int?>(null)
     private val _editingAction = mutableStateOf<GestureAction?>(null)
     private val _savedProfiles = mutableStateOf<List<ScriptProfile>>(emptyList())
@@ -130,12 +133,18 @@ class OverlayManager @Inject constructor(
     fun show(profile: ScriptProfile, engineState: EngineState) {
         if (isShowing) {
             _hideTargetNodes.value = false
+            _profileName.value = profile.name.ifBlank { "Profil Baru" }
+            _isSaved.value = profile.id != 0L
+            _showSavePanel.value = false
             update(profile, engineState)
             return
         }
         _hideTargetNodes.value = false
         _actions.value = profile.actions
         _engineState.value = engineState
+        _profileName.value = profile.name.ifBlank { "Profil Baru" }
+        _isSaved.value = profile.id != 0L
+        _showSavePanel.value = false
         createNodesLayer()
         createBar()
         renderNodes()
@@ -161,6 +170,17 @@ class OverlayManager @Inject constructor(
         _savedProfiles.value = profiles
         _showSavedProfiles.value = true
         barView?.setContent { ControlBarContent(barDragModifier()) }
+    }
+
+    fun markSaved(name: String? = null, idPresent: Boolean = true) {
+        name?.let { _profileName.value = it.ifBlank { "Profil Baru" } }
+        _isSaved.value = idPresent
+        _showSavePanel.value = false
+        syncBarFocus()
+    }
+
+    fun markUnsaved() {
+        _isSaved.value = false
     }
 
     fun revealTargetNodes() {
@@ -377,7 +397,10 @@ class OverlayManager @Inject constructor(
             val committed = updated.copy(stepOrder = order)
             list[index] = committed
             _actions.value = list
-            if (commit) onActionUpdated?.invoke(committed)
+            if (commit) {
+                markUnsaved()
+                onActionUpdated?.invoke(committed)
+            }
         } else if (commit) {
             onActionUpdated?.invoke(updated)
         }
@@ -385,7 +408,7 @@ class OverlayManager @Inject constructor(
 
     private fun syncBarFocus() {
         val lp = barLp ?: return
-        val focusable = _editingAction.value != null
+        val focusable = _editingAction.value != null || _showSavePanel.value
         lp.flags = if (focusable) {
             lp.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
         } else {
@@ -402,6 +425,7 @@ class OverlayManager @Inject constructor(
             detectDragGestures(
                 onDragStart = {
                     nodeViews[key]?.dragging = true
+                    markUnsaved()
                 },
                 onDragEnd = {
                     val h = nodeViews[key] ?: return@detectDragGestures
@@ -469,6 +493,9 @@ class OverlayManager @Inject constructor(
         val hideTargetNodes by _hideTargetNodes
         val state by _engineState
         val editing by _editingAction
+        val profileName by _profileName
+        val isSaved by _isSaved
+        val showSavePanel by _showSavePanel
         val savedProfiles by _savedProfiles
         val showSavedProfiles by _showSavedProfiles
         val running = state is EngineState.Running || state is EngineState.Countdown
@@ -496,7 +523,11 @@ class OverlayManager @Inject constructor(
                             val c = centerPoint(); onAddSwipe?.invoke(c.first - 120f, c.second, c.first + 120f, c.second)
                         }
                         BarIcon(Icons.Filled.Remove, "RemoveLast", tint = Color(0xFFE53935)) { onRemoveLast?.invoke() }
-                        BarIcon(Icons.Filled.Save, "Save", tint = Color(0xFFF3F4F6)) { onSave?.invoke() }
+                        BarIcon(Icons.Filled.Save, "Save", tint = if (_isSaved.value) Color(0xFFF3F4F6) else Color(0xFFFF5500)) {
+                            _showSavePanel.value = !_showSavePanel.value
+                            if (_showSavePanel.value && _profileName.value.isBlank()) _profileName.value = "Profil Baru"
+                            syncBarFocus()
+                        }
                         BarIcon(Icons.Filled.FolderOpen, "Load", tint = Color(0xFFF3F4F6)) { _showSavedProfiles.value = true; onLoad?.invoke(); barView?.setContent { ControlBarContent(barDragModifier()) } }
                         BarIcon(Icons.Filled.Close, "Close", tint = Color(0xFFE53935)) { onClose?.invoke() }
                     }
@@ -523,6 +554,19 @@ class OverlayManager @Inject constructor(
             if (editing != null && !collapsed) {
                 EditPanel(editing!!)
             }
+            if (showSavePanel && !collapsed) {
+                SavePanel(
+                    name = profileName,
+                    saved = isSaved,
+                    onNameChange = { _profileName.value = it.take(80); _isSaved.value = false },
+                    onCancel = { _showSavePanel.value = false; syncBarFocus() },
+                    onSave = {
+                        val finalName = _profileName.value.trim().ifBlank { "Profil Baru" }
+                        _profileName.value = finalName
+                        onSave?.invoke(finalName)
+                    }
+                )
+            }
             if (showSavedProfiles && !collapsed) {
                 Box(
                     modifier = Modifier
@@ -548,6 +592,57 @@ class OverlayManager @Inject constructor(
                         }
                     }
                 }
+            }
+        }
+    }
+
+    @Composable
+    private fun SavePanel(
+        name: String,
+        saved: Boolean,
+        onNameChange: (String) -> Unit,
+        onCancel: () -> Unit,
+        onSave: () -> Unit
+    ) {
+        Box(
+            modifier = Modifier
+                .width(170.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color(0xF216191E))
+                .border(1.dp, Color(0xFF3A414D), RoundedCornerShape(8.dp))
+                .padding(8.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("SIMPAN PROFIL", color = Color(0xFFF3F4F6), fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
+                    Text(if (saved) "TERSIMPAN" else "BELUM", color = if (saved) Color(0xFF00C853) else Color(0xFFFF5500), fontSize = 8.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                }
+                Text("NAMA PROFIL", color = Color(0xFF8E95A2), fontSize = 9.sp, fontFamily = FontFamily.SansSerif)
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xFF1E2229))
+                        .border(1.dp, Color(0xFF2A303A), RoundedCornerShape(4.dp))
+                        .padding(horizontal = 6.dp, vertical = 6.dp)
+                ) {
+                    BasicTextField(
+                        value = name,
+                        onValueChange = onNameChange,
+                        textStyle = TextStyle(color = Color(0xFFF3F4F6), fontSize = 12.sp, fontFamily = FontFamily.SansSerif),
+                        cursorBrush = SolidColor(Color(0xFFFF5500)),
+                        singleLine = true
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SmallBtn(if (saved) "UPDATE" else "SIMPAN", Color(0xFFFF5500), Modifier.weight(1f)) { onSave() }
+                    SmallBtn("BATAL", Color(0xFF1E2229), Modifier.weight(1f)) { onCancel() }
+                }
+                Text(
+                    if (saved) "STATUS: TERSIMPAN" else "STATUS: BELUM TERSIMPAN",
+                    color = if (saved) Color(0xFF00C853) else Color(0xFF8E95A2),
+                    fontSize = 8.sp,
+                    fontFamily = FontFamily.Monospace
+                )
             }
         }
     }

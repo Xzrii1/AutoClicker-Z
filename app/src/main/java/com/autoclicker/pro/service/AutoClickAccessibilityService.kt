@@ -98,6 +98,7 @@ class AutoClickAccessibilityService : AccessibilityService() {
                 durationMs = 50L, delayAfterMs = 100L, repeatCount = 1
             )
             currentProfile = currentProfile.copy(actions = currentProfile.actions + action)
+            overlayManager.markUnsaved()
             syncOverlay()
         }
         overlayManager.onAddSwipe = { x1, y1, x2, y2 ->
@@ -110,15 +111,17 @@ class AutoClickAccessibilityService : AccessibilityService() {
                 durationMs = 300L, delayAfterMs = 100L, repeatCount = 1
             )
             currentProfile = currentProfile.copy(actions = currentProfile.actions + action)
+            overlayManager.markUnsaved()
             syncOverlay()
         }
         overlayManager.onRemoveLast = {
             if (currentProfile.actions.isNotEmpty()) {
                 currentProfile = currentProfile.copy(actions = currentProfile.actions.dropLast(1))
+                overlayManager.markUnsaved()
                 syncOverlay()
             }
         }
-        overlayManager.onSave = { saveCurrentProfile() }
+        overlayManager.onSave = { name -> saveCurrentProfile(name) }
         overlayManager.onLoad = { loadProfilesFromRepository() }
         overlayManager.onLoadProfile = { id -> loadSavedProfile(id) }
         overlayManager.onClose = { overlayManager.hide(); ServiceBridge.onOverlayClosed?.invoke() }
@@ -129,6 +132,7 @@ class AutoClickAccessibilityService : AccessibilityService() {
                     if (i == sourceIndex) updated else a
                 }.mapIndexed { i, a -> a.copy(stepOrder = i + 1) }
             )
+            overlayManager.markUnsaved()
             syncOverlay()
         }
         overlayManager.onActionDeleted = { id ->
@@ -136,14 +140,15 @@ class AutoClickAccessibilityService : AccessibilityService() {
             currentProfile = currentProfile.copy(
                 actions = currentProfile.actions.mapIndexed { i, a -> a.copy(stepOrder = i + 1) }
             )
+            overlayManager.markUnsaved()
             syncOverlay()
         }
     }
 
 
-    private fun saveCurrentProfile() {
+    private fun saveCurrentProfile(customName: String = currentProfile.name.ifBlank { "Profil Baru" }) {
         val normalized = currentProfile.copy(
-            name = currentProfile.name.ifBlank { "Profil Baru" },
+            name = customName.trim().ifBlank { currentProfile.name.ifBlank { "Profil Baru" } },
             globalLoopCount = currentProfile.globalLoopCount.coerceAtLeast(0),
             startDelaySeconds = currentProfile.startDelaySeconds.coerceIn(0, 3600),
             autoStopMinutes = currentProfile.autoStopMinutes.coerceAtLeast(0),
@@ -156,6 +161,7 @@ class AutoClickAccessibilityService : AccessibilityService() {
         serviceScope.launch {
             val id = repository.saveFullProfile(snapshot)
             currentProfile = repository.loadProfile(id) ?: snapshot.copy(id = id)
+            overlayManager.markSaved(currentProfile.name)
             syncOverlay()
         }
     }
@@ -173,6 +179,7 @@ class AutoClickAccessibilityService : AccessibilityService() {
             currentProfile = profile.copy(actions = profile.actions.mapIndexed { i, a -> a.copy(stepOrder = i + 1) })
             engine.setActiveProfile(currentProfile)
             overlayManager.revealTargetNodes()
+            overlayManager.markSaved(currentProfile.name)
             syncOverlay()
         }
     }
