@@ -11,6 +11,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -68,7 +69,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -80,6 +83,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.autoclicker.pro.R
 import com.autoclicker.pro.data.ScriptRepository
 import com.autoclicker.pro.domain.EngineState
 import com.autoclicker.pro.domain.GestureType
@@ -612,14 +616,28 @@ private fun AboutDialog(onDismiss: () -> Unit) {
         title = { Text("Tentang Clicker Bot Zrexx", fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    "Clicker Bot Zrexx",
-                    color = c.primary,
-                    fontFamily = FontFamily.SansSerif,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp,
-                    letterSpacing = (-0.3).sp
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Image(
+                        painter = painterResource(R.drawable.ic_launcher),
+                        contentDescription = "Clicker Bot Zrexx logo",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .border(BorderStroke(1.dp, c.border), RoundedCornerShape(8.dp))
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            "Clicker Bot Zrexx",
+                            color = c.primary,
+                            fontFamily = FontFamily.SansSerif,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            letterSpacing = (-0.3).sp
+                        )
+                        Text("Developer: Xzrii1", color = c.textSecondary, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                    }
+                }
                 Text(
                     "Aplikasi Android open-source untuk membuat dan menjalankan sesi gestur CLICK & SWIPE otomatis. Gratis, offline, tanpa iklan, analytics, atau billing.",
                     color = c.textPrimary,
