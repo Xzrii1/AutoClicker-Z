@@ -6,8 +6,6 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.view.Gravity
 import android.view.KeyEvent
-import android.view.MotionEvent
-import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.compose.foundation.Canvas
@@ -317,7 +315,7 @@ class OverlayManager @Inject constructor(
             existing.action = action
             existing.isEnd = isEnd
             existing.label = label
-            existing.view.setContent { NodeContent(label, _highlightStep.value == action.stepOrder, onClick = { _editingAction.value = action }) }
+            existing.view.setContent { NodeContent(key, label, _highlightStep.value == action.stepOrder, onClick = { _editingAction.value = action }) }
             if (!existing.dragging) runCatching { wm.updateViewLayout(existing.view, existing.lp) }
             applyTouchableFlag(existing.lp, touchable)
             runCatching { wm.updateViewLayout(existing.view, existing.lp) }
@@ -336,61 +334,11 @@ class OverlayManager @Inject constructor(
             setViewTreeLifecycleOwner(owner)
             setViewTreeSavedStateRegistryOwner(owner)
             setViewTreeViewModelStoreOwner(owner)
-            setOnTouchListener(NodeDragTouchListener(key))
-            setContent { NodeContent(label, _highlightStep.value == action.stepOrder, onClick = { _editingAction.value = action }) }
+            setContent { NodeContent(key, label, _highlightStep.value == action.stepOrder, onClick = { _editingAction.value = action }) }
         }
         owner.onCreate(); owner.onResume()
         wm.addView(view, lp)
         nodeViews[key] = NodeHandle(key, view, lp, owner, action, isEnd, label)
-    }
-
-    private inner class NodeDragTouchListener(private val key: Long) : View.OnTouchListener {
-        private var downRawX = 0f
-        private var downRawY = 0f
-        private var startX = 0
-        private var startY = 0
-        private var moved = false
-        override fun onTouch(v: View, e: MotionEvent): Boolean {
-            val h = nodeViews[key] ?: return false
-            when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    downRawX = e.rawX; downRawY = e.rawY; startX = h.lp.x; startY = h.lp.y; moved = false
-                    h.dragging = false
-                    return true
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    val dx = (e.rawX - downRawX).roundToInt()
-                    val dy = (e.rawY - downRawY).roundToInt()
-                    if (kotlin.math.abs(dx) > 6 || kotlin.math.abs(dy) > 6) moved = true
-                    if (moved) {
-                        h.dragging = true
-                        h.lp.x = startX + dx
-                        h.lp.y = startY + dy
-                        runCatching { wm.updateViewLayout(h.view, h.lp) }
-                        updateActionPositionFromHandle(h)
-                        renderConnector()
-                    }
-                    return true
-                }
-                MotionEvent.ACTION_UP -> {
-                    h.dragging = false
-                    if (!moved) {
-                        v.performClick()
-                        _editingAction.value = h.action
-                        barView?.setContent { ControlBarContent(barDragModifier()) }
-                    } else {
-                        updateActionPositionFromHandle(h, commit = true)
-                    }
-                    return true
-                }
-                MotionEvent.ACTION_CANCEL -> {
-                    h.dragging = false
-                    renderConnector()
-                    return true
-                }
-            }
-            return false
-        }
     }
 
     private fun updateActionPositionFromHandle(h: NodeHandle, commit: Boolean = false) {
@@ -415,16 +363,45 @@ class OverlayManager @Inject constructor(
         }
     }
 
+    private fun nodeDragModifier(key: Long, onClick: () -> Unit): Modifier = Modifier
+        .pointerInput(key) {
+            detectDragGestures(
+                onDragStart = {
+                    nodeViews[key]?.dragging = true
+                },
+                onDragEnd = {
+                    val h = nodeViews[key] ?: return@detectDragGestures
+                    h.dragging = false
+                    updateActionPositionFromHandle(h, commit = true)
+                },
+                onDragCancel = {
+                    val h = nodeViews[key] ?: return@detectDragGestures
+                    h.dragging = false
+                    renderNodes()
+                },
+                onDrag = { change, dragAmount ->
+                    change.consume()
+                    val h = nodeViews[key] ?: return@detectDragGestures
+                    h.dragging = true
+                    h.lp.x += dragAmount.x.roundToInt()
+                    h.lp.y += dragAmount.y.roundToInt()
+                    runCatching { wm.updateViewLayout(h.view, h.lp) }
+                    updateActionPositionFromHandle(h)
+                    renderConnector()
+                }
+            )
+        }
+        .clickable { onClick() }
+
     @Composable
-    private fun NodeContent(label: String, highlight: Boolean, onClick: () -> Unit) {
+    private fun NodeContent(key: Long, label: String, highlight: Boolean, onClick: () -> Unit) {
         val color = if (highlight) Color(0xFFFF7733) else Color(0xFFFF5500)
         Box(
-            modifier = Modifier
+            modifier = nodeDragModifier(key, onClick)
                 .size(46.dp)
                 .clip(CircleShape)
                 .background(Color(0x33FF5500))
-                .border(2.dp, color, CircleShape)
-                .clickable { onClick() },
+                .border(2.dp, color, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
