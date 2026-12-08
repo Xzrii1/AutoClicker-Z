@@ -1,4 +1,23 @@
-# Clicker Bot Zrexx
+<p align="center">
+  <img src="app/src/main/res/drawable/ic_launcher.jpg" width="180" alt="Clicker Bot Zrexx logo">
+</p>
+
+<h1 align="center">Clicker Bot Zrexx</h1>
+
+<p align="center">
+  <strong>Android auto clicker &amp; swipe bot</strong><br>
+  Jetpack Compose · Accessibility gestures · Floating overlay · Room profiles · Offline · No ads
+</p>
+
+<p align="center">
+  <a href="AutoClickerPro-app-debug.apk"><strong>Download debug APK</strong></a>
+  · <a href="https://github.com/Xzrii1">Developer Xzrii1</a>
+  · <a href="https://github.com/Xzrii1/AutoClicker-Z">GitHub repository</a>
+</p>
+
+<p align="center">
+  <code>com.autoclicker.pro</code> · API 26+ · Kotlin · Android 15 ready · Open source
+</p>
 
 **Clicker Bot Zrexx** adalah aplikasi Android native untuk membuat dan menjalankan sesi gestur otomatis **CLICK** dan **SWIPE**. Aplikasi ini memakai Jetpack Compose, Android Accessibility Service, floating overlay, Room, Hilt, dan Kotlin Coroutines.
 

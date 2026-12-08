@@ -3,6 +3,7 @@ package com.autoclicker.pro.ui
 import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
@@ -611,6 +612,14 @@ private fun Float.round2(): String = ((this * 100).toInt() / 100f).toString()
 @Composable
 private fun AboutDialog(onDismiss: () -> Unit) {
     val c = LocalAppColors.current
+    val context = LocalContext.current
+
+    fun openUrl(url: String) {
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        }
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Tentang Clicker Bot Zrexx", fontWeight = FontWeight.Bold) },
@@ -647,8 +656,12 @@ private fun AboutDialog(onDismiss: () -> Unit) {
                 Text("TENTANG", color = c.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                 Text("Developer / Dev", color = c.textSecondary, fontSize = 11.sp)
                 Text("Xzrii1", color = c.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
-                Text("GitHub: https://github.com/Xzrii1", color = c.textPrimary, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-                Text("Repo: https://github.com/Xzrii1/AutoClicker-Z", color = c.textSecondary, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                TextButton(onClick = { openUrl("https://github.com/Xzrii1") }, modifier = Modifier.fillMaxWidth()) {
+                    Text("GitHub: Xzrii1", color = c.primary, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                }
+                TextButton(onClick = { openUrl("https://github.com/Xzrii1/AutoClicker-Z") }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Repo: Xzrii1/AutoClicker-Z", color = c.textPrimary, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(c.border))
                 Text(
                     "Copyright © 2026 Xzrii1",
