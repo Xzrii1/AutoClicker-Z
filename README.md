@@ -29,6 +29,7 @@ Link download langsung: https://github.com/Xzrii1/AutoClicker-Z/raw/main/AutoCli
 
 - Floating bar ramping **52.dp**, **RoundedCornerShape(8.dp)**, border `1.dp`, draggable, collapsible.
 - Tombol **Play/Pause**, **Tambah Klik (+)**, **Tambah Swipe**, **Hapus Terakhir (-)**, **Save/Load Profil**, **Tutup Overlay**.
+- Tombol **Hide/Unhide Klik & Swipe**: sembunyikan atau tampilkan kembali **Tambah Klik (+)** dan **Tambah Swipe** untuk memberi ruang saat setting; node dan kontrol lain tetap aktif.
 - Node target presisi diameter **46.dp**, ring **2.dp** `#FF5500`, crosshair, nomor monospace.
 - Node klik: `1`, `2`, `3`, ...
 - Node swipe: `1A` → `1B`, `2A` → `2B`, ... dengan garis + panah.

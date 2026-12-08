@@ -41,6 +41,8 @@ import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SwipeRight
 import androidx.compose.material.icons.filled.UnfoldLess
 import androidx.compose.material.icons.filled.UnfoldMore
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -113,6 +115,7 @@ class OverlayManager @Inject constructor(
     var onActionDeleted: ((Long) -> Unit)? = null
 
     private val _collapsed = mutableStateOf(false)
+    private val _hideClickSwipeButtons = mutableStateOf(false)
     private val _engineState = mutableStateOf<EngineState>(EngineState.Idle)
     private val _actions = mutableStateOf<List<GestureAction>>(emptyList())
     private val _highlightStep = mutableStateOf<Int?>(null)
@@ -433,6 +436,7 @@ class OverlayManager @Inject constructor(
     @Composable
     private fun ControlBarContent(dragModifier: Modifier = Modifier) {
         val collapsed by _collapsed
+        val hideClickSwipeButtons by _hideClickSwipeButtons
         val state by _engineState
         val editing by _editingAction
         val savedProfiles by _savedProfiles
@@ -451,11 +455,17 @@ class OverlayManager @Inject constructor(
                     BarIcon(if (collapsed) Icons.Filled.UnfoldMore else Icons.Filled.UnfoldLess, "Collapse") { _collapsed.value = !collapsed }
                     if (!collapsed) {
                         BarIcon(if (running) Icons.Filled.Pause else Icons.Filled.PlayArrow, "PlayPause", tint = if (running) Color(0xFFFFCC00) else Color(0xFF00C853)) { onPlayPause?.invoke() }
-                        BarIcon(Icons.Filled.Add, "AddClick", tint = Color(0xFFFF5500)) {
-                            val c = centerPoint(); onAddClick?.invoke(c.first, c.second)
-                        }
-                        BarIcon(Icons.Filled.SwipeRight, "AddSwipe", tint = Color(0xFFFF5500)) {
-                            val c = centerPoint(); onAddSwipe?.invoke(c.first - 120f, c.second, c.first + 120f, c.second)
+                        BarIcon(
+                            if (hideClickSwipeButtons) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                            if (hideClickSwipeButtons) "ShowClickSwipeButtons" else "HideClickSwipeButtons"
+                        ) { _hideClickSwipeButtons.value = !hideClickSwipeButtons }
+                        if (!hideClickSwipeButtons) {
+                            BarIcon(Icons.Filled.Add, "AddClick", tint = Color(0xFFFF5500)) {
+                                val c = centerPoint(); onAddClick?.invoke(c.first, c.second)
+                            }
+                            BarIcon(Icons.Filled.SwipeRight, "AddSwipe", tint = Color(0xFFFF5500)) {
+                                val c = centerPoint(); onAddSwipe?.invoke(c.first - 120f, c.second, c.first + 120f, c.second)
+                            }
                         }
                         BarIcon(Icons.Filled.Remove, "RemoveLast", tint = Color(0xFFE53935)) { onRemoveLast?.invoke() }
                         BarIcon(Icons.Filled.Save, "Save", tint = Color(0xFFF3F4F6)) { onSave?.invoke() }
