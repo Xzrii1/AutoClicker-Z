@@ -4,6 +4,14 @@
 
 Aplikasi ini **gratis, open-source, offline, tanpa iklan, analytics, billing, atau permission internet**.
 
+## Download APK
+
+**[Unduh AutoClickerPro-app-debug.apk](AutoClickerPro-app-debug.apk)** — debug APK siap install.
+
+Link download langsung: https://github.com/Xzrii1/AutoClicker-Z/raw/main/AutoClickerPro-app-debug.apk
+
+> Ini debug APK untuk testing, bukan release APK. Android memerlukan izin **Install unknown apps**. Jika sudah menginstal keystore signature lain dengan package `com.autoclicker.pro`, uninstall versi lama terlebih dahulu.
+
 ## Fitur
 
 ### Gestur & siklus
@@ -277,7 +285,7 @@ Gunakan hanya pada aplikasi/perangkat yang memang Anda kontrol dan patuhi ketent
 
 ## `.gitignore`
 
-Artifact lokal tidak di-commit:
+Artifact lokal tidak di-commit, kecuali `AutoClickerPro-app-debug.apk` di root yang sengaja disertakan:
 
 ```text
 .gradle/
@@ -285,7 +293,6 @@ Artifact lokal tidak di-commit:
 build/
 app/build/
 local.properties
-*.apk
 *.aab
 *.keystore
 *.jks
@@ -296,5 +303,5 @@ local.properties
 1. Fork repository.
 2. Buat branch fitur.
 3. Jalankan `./gradlew clean assembleDebug`.
-4. Pastikan tidak ada secret, `local.properties`, build output, placeholder, atau permission tambahan yang tidak diperlukan.
+4. Pastikan tidak ada secret, `local.properties`, build output di `build/`, placeholder, atau permission tambahan yang tidak diperlukan.
 5. Commit & push, lalu buka Pull Request.
