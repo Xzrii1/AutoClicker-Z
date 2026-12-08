@@ -115,7 +115,7 @@ class OverlayManager @Inject constructor(
     var onActionDeleted: ((Long) -> Unit)? = null
 
     private val _collapsed = mutableStateOf(false)
-    private val _hideClickSwipeButtons = mutableStateOf(false)
+    private val _hideTargetNodes = mutableStateOf(false)
     private val _engineState = mutableStateOf<EngineState>(EngineState.Idle)
     private val _actions = mutableStateOf<List<GestureAction>>(emptyList())
     private val _highlightStep = mutableStateOf<Int?>(null)
@@ -245,6 +245,13 @@ class OverlayManager @Inject constructor(
 
     private fun renderNodes() {
         val existing = nodeViews.keys.toSet()
+        if (_hideTargetNodes.value) {
+            existing.forEach { k ->
+                nodeViews.remove(k)?.let { h -> runCatching { wm.removeView(h.view) } }
+            }
+            renderConnector()
+            return
+        }
         val actions = _actions.value
         val wanted = mutableSetOf<Long>()
         actions.forEachIndexed { index, action ->
@@ -273,6 +280,7 @@ class OverlayManager @Inject constructor(
     private fun renderConnector() {
         val container = nodesContainer ?: return
         container.removeAllViews()
+        if (_hideTargetNodes.value) return
         val actions = _actions.value
         val highlight = _highlightStep.value
         val connector = ComposeView(context).apply {
@@ -436,7 +444,7 @@ class OverlayManager @Inject constructor(
     @Composable
     private fun ControlBarContent(dragModifier: Modifier = Modifier) {
         val collapsed by _collapsed
-        val hideClickSwipeButtons by _hideClickSwipeButtons
+        val hideTargetNodes by _hideTargetNodes
         val state by _engineState
         val editing by _editingAction
         val savedProfiles by _savedProfiles
@@ -456,16 +464,14 @@ class OverlayManager @Inject constructor(
                     if (!collapsed) {
                         BarIcon(if (running) Icons.Filled.Pause else Icons.Filled.PlayArrow, "PlayPause", tint = if (running) Color(0xFFFFCC00) else Color(0xFF00C853)) { onPlayPause?.invoke() }
                         BarIcon(
-                            if (hideClickSwipeButtons) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                            if (hideClickSwipeButtons) "ShowClickSwipeButtons" else "HideClickSwipeButtons"
-                        ) { _hideClickSwipeButtons.value = !hideClickSwipeButtons }
-                        if (!hideClickSwipeButtons) {
-                            BarIcon(Icons.Filled.Add, "AddClick", tint = Color(0xFFFF5500)) {
-                                val c = centerPoint(); onAddClick?.invoke(c.first, c.second)
-                            }
-                            BarIcon(Icons.Filled.SwipeRight, "AddSwipe", tint = Color(0xFFFF5500)) {
-                                val c = centerPoint(); onAddSwipe?.invoke(c.first - 120f, c.second, c.first + 120f, c.second)
-                            }
+                            if (hideTargetNodes) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                            if (hideTargetNodes) "ShowTargetNodes" else "HideTargetNodes"
+                        ) { _hideTargetNodes.value = !hideTargetNodes; renderNodes() }
+                        BarIcon(Icons.Filled.Add, "AddClick", tint = Color(0xFFFF5500)) {
+                            val c = centerPoint(); onAddClick?.invoke(c.first, c.second)
+                        }
+                        BarIcon(Icons.Filled.SwipeRight, "AddSwipe", tint = Color(0xFFFF5500)) {
+                            val c = centerPoint(); onAddSwipe?.invoke(c.first - 120f, c.second, c.first + 120f, c.second)
                         }
                         BarIcon(Icons.Filled.Remove, "RemoveLast", tint = Color(0xFFE53935)) { onRemoveLast?.invoke() }
                         BarIcon(Icons.Filled.Save, "Save", tint = Color(0xFFF3F4F6)) { onSave?.invoke() }
