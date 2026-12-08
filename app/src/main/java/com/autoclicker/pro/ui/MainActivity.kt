@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material3.AlertDialog
@@ -173,6 +174,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
     var permVersion by remember { mutableIntStateOf(0) }
     var showProfiles by remember { mutableStateOf(false) }
     var showRestrictedGuide by remember { mutableStateOf(false) }
+    var showAbout by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<ScriptProfile?>(null) }
     var renameText by remember { mutableStateOf("") }
 
@@ -223,7 +225,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
             return false
         }
         if (!SystemHelpers.isAccessibilityServiceEnabled(context)) {
-            showToast("Aktifkan layanan aksesibilitas Auto Clicker Pro")
+            showToast("Aktifkan layanan aksesibilitas Clicker Bot Zrexx")
             runCatching { context.startActivity(SystemHelpers.accessibilitySettingsIntent()) }
             if (SystemHelpers.needsRestrictedSettingsGuide()) showRestrictedGuide = true
             return false
@@ -233,7 +235,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
         }
         val svc = AutoClickAccessibilityService.instance
         if (svc == null) {
-            showToast("Menunggu layanan aktif. Aktifkan Auto Clicker Pro di aksesibilitas")
+            showToast("Menunggu layanan aktif. Aktifkan Clicker Bot Zrexx di aksesibilitas")
             runCatching { context.startActivity(SystemHelpers.accessibilitySettingsIntent()) }
             return false
         }
@@ -258,7 +260,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
                 TopAppBar(
                     title = {
                         Text(
-                            "AUTO CLICKER PRO",
+                            "CLICKER BOT ZREXX",
                             color = c.textPrimary,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = (-0.3).sp,
@@ -269,6 +271,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
                     actions = {
                         Badge(active = badgeActive)
                         IconBtn(if (darkMode) Icons.Filled.LightMode else Icons.Filled.DarkMode, "Toggle tema") { viewModel.toggleDarkMode() }
+                        IconBtn(Icons.Filled.Info, "Tentang") { showAbout = true }
                         IconBtn(Icons.Filled.FolderOpen, "Profil Tersimpan") { showProfiles = true }
                         IconBtn(Icons.Filled.CloudUpload, "Import JSON") { openDocLauncher.launch(arrayOf("application/json", "text/json", "*/*")) }
                         IconBtn(Icons.Filled.CloudDownload, "Export JSON") { createDocLauncher.launch("autoclicker_profiles.json") }
@@ -451,6 +454,10 @@ fun DashboardScreen(viewModel: MainViewModel) {
         )
     }
 
+    if (showAbout) {
+        AboutDialog(onDismiss = { showAbout = false })
+    }
+
     if (showRestrictedGuide) {
         RestrictedSettingsDialog(
             accessibilityOn = accessibilityOn,
@@ -595,3 +602,44 @@ private fun RestrictedSettingsDialog(
 }
 
 private fun Float.round2(): String = ((this * 100).toInt() / 100f).toString()
+
+
+@Composable
+private fun AboutDialog(onDismiss: () -> Unit) {
+    val c = LocalAppColors.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Tentang Clicker Bot Zrexx", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "Clicker Bot Zrexx",
+                    color = c.primary,
+                    fontFamily = FontFamily.SansSerif,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    letterSpacing = (-0.3).sp
+                )
+                Text(
+                    "Aplikasi Android open-source untuk membuat dan menjalankan sesi gestur CLICK & SWIPE otomatis. Gratis, offline, tanpa iklan, analytics, atau billing.",
+                    color = c.textPrimary,
+                    fontSize = 12.sp
+                )
+                Box(Modifier.fillMaxWidth().height(1.dp).background(c.border))
+                Text("TENTANG", color = c.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                Text("Developer / Dev", color = c.textSecondary, fontSize = 11.sp)
+                Text("Xzrii1", color = c.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
+                Text("GitHub: https://github.com/Xzrii1", color = c.textPrimary, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                Text("Repo: https://github.com/Xzrii1/AutoClicker-Z", color = c.textSecondary, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                Box(Modifier.fillMaxWidth().height(1.dp).background(c.border))
+                Text(
+                    "Copyright © 2026 Xzrii1",
+                    color = c.textPrimary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("TUTUP") } }
+    )
+}

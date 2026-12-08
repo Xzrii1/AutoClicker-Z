@@ -1,6 +1,6 @@
-# Auto Clicker Pro
+# Clicker Bot Zrexx
 
-**Auto Clicker Pro** adalah aplikasi Android native untuk membuat dan menjalankan sesi gestur otomatis **CLICK** dan **SWIPE**. Aplikasi ini memakai Jetpack Compose, Android Accessibility Service, floating overlay, Room, Hilt, dan Kotlin Coroutines.
+**Clicker Bot Zrexx** adalah aplikasi Android native untuk membuat dan menjalankan sesi gestur otomatis **CLICK** dan **SWIPE**. Aplikasi ini memakai Jetpack Compose, Android Accessibility Service, floating overlay, Room, Hilt, dan Kotlin Coroutines.
 
 Aplikasi ini **gratis, open-source, offline, tanpa iklan, analytics, billing, atau permission internet**.
 
@@ -120,7 +120,7 @@ Top bar:
 - Profil Tersimpan
 - Import/Export JSON
 - Reset Default
-- Judul `AUTO CLICKER PRO`
+- Judul `CLICKER BOT ZREXX`
 
 ## Kebutuhan
 
@@ -190,7 +190,7 @@ Build release (tanpa konfigurasi signing tambahan, output release tetap perlu di
 
 1. Install `app-debug.apk`.
 2. Android meminta **Display over other apps / Tampil di atas aplikasi lain** (`SYSTEM_ALERT_WINDOW`) → izinkan.
-3. Buka **Aksesibilitas** → aktifkan **Auto Clicker Pro**.
+3. Buka **Aksesibilitas** → aktifkan **Clicker Bot Zrexx**.
 4. Android 13+: izinkan **Notifikasi** (`POST_NOTIFICATIONS`) jika diminta.
 5. Untuk auto-stop panggilan masuk, berikan **Phone / Status telepon** (`READ_PHONE_STATE`) secara manual bila perangkat mewajibkan izin runtime.
 6. **Restricted Settings (Android 13–15+)**: jika tombol aktifkan aksesibilitas terkunci karena aplikasi di-sideload, buka:
@@ -217,7 +217,7 @@ android:accessibilityFlags="flagDefault|flagRetrieveInteractiveWindows|flagReque
 
 ## Cara pakai
 
-1. Buka **Auto Clicker Pro**.
+1. Buka **Clicker Bot Zrexx**.
 2. Tekan **TAMPILKAN OVERLAY**.
 3. Beri nama profil.
 4. Tambahkan node **Klik** atau **Swipe** dari Floating Bar, atau dari dashboard.
@@ -310,3 +310,11 @@ local.properties
 3. Jalankan `./gradlew clean assembleDebug`.
 4. Pastikan tidak ada secret, `local.properties`, build output di `build/`, placeholder, atau permission tambahan yang tidak diperlukan.
 5. Commit & push, lalu buka Pull Request.
+
+## Tentang
+
+- **Aplikasi:** Clicker Bot Zrexx
+- **Developer / Dev:** `Xzrii1`
+- **GitHub:** https://github.com/Xzrii1
+- **Repository:** https://github.com/Xzrii1/AutoClicker-Z
+- **Copyright © 2026 Xzrii1**

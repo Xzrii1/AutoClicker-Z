@@ -230,14 +230,14 @@ class AutoClickAccessibilityService : AccessibilityService() {
             }
             val notification: Notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 Notification.Builder(this, channelId)
-                    .setContentTitle("Auto Clicker Pro")
+                    .setContentTitle("Clicker Bot Zrexx")
                     .setContentText("Layanan aktif")
                     .setSmallIcon(android.R.drawable.ic_menu_manage)
                     .build()
             } else {
                 @Suppress("DEPRECATION")
                 Notification.Builder(this)
-                    .setContentTitle("Auto Clicker Pro")
+                    .setContentTitle("Clicker Bot Zrexx")
                     .setContentText("Layanan aktif")
                     .setSmallIcon(android.R.drawable.ic_menu_manage)
                     .build()
