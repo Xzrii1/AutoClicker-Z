@@ -159,7 +159,6 @@ class OverlayManager @Inject constructor(
     }
 
     fun setTargetNodesTouchable(enabled: Boolean) {
-        if (touchable == enabled) return
         touchable = enabled
         nodeViews.values.forEach { h -> applyTouchableFlag(h.lp, enabled); runCatching { wm.updateViewLayout(h.view, h.lp) } }
         _editingAction.value?.let { if (!enabled) _editingAction.value = null }
@@ -247,19 +246,21 @@ class OverlayManager @Inject constructor(
         val existing = nodeViews.keys.toSet()
         val actions = _actions.value
         val wanted = mutableSetOf<Long>()
-        actions.forEach { action ->
+        actions.forEachIndexed { index, action ->
+            val order = index + 1
+            val keyBase = order.toLong() * 10
             when (action.type) {
                 GestureType.CLICK -> {
-                    val key = action.id * 10 + 1
+                    val key = keyBase + 1
                     wanted.add(key)
-                    upsertNode(key, action, isEnd = false, label = action.stepOrder.toString())
+                    upsertNode(key, action, isEnd = false, label = order.toString())
                 }
                 GestureType.SWIPE -> {
-                    val k1 = action.id * 10 + 1
-                    val k2 = action.id * 10 + 2
+                    val k1 = keyBase + 1
+                    val k2 = keyBase + 2
                     wanted.add(k1); wanted.add(k2)
-                    upsertNode(k1, action, isEnd = false, label = "${action.stepOrder}A")
-                    upsertNode(k2, action, isEnd = true, label = "${action.stepOrder}B")
+                    upsertNode(k1, action, isEnd = false, label = "${order}A")
+                    upsertNode(k2, action, isEnd = true, label = "${order}B")
                 }
             }
         }
@@ -401,8 +402,17 @@ class OverlayManager @Inject constructor(
             else h.action.copy(startX = cx, startY = cy)
         }
         h.action = updated
-        _actions.value = _actions.value.map { if (it.id == updated.id) updated else it }
-        if (commit) onActionUpdated?.invoke(updated)
+        val order = (h.key / 10).toInt()
+        val list = _actions.value.toMutableList()
+        val index = order - 1
+        if (index in list.indices) {
+            val committed = updated.copy(stepOrder = order)
+            list[index] = committed
+            _actions.value = list
+            if (commit) onActionUpdated?.invoke(committed)
+        } else if (commit) {
+            onActionUpdated?.invoke(updated)
+        }
     }
 
     @Composable

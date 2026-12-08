@@ -123,12 +123,11 @@ class AutoClickAccessibilityService : AccessibilityService() {
         overlayManager.onLoadProfile = { id -> loadSavedProfile(id) }
         overlayManager.onClose = { overlayManager.hide(); ServiceBridge.onOverlayClosed?.invoke() }
         overlayManager.onActionUpdated = { updated ->
+            val sourceIndex = (updated.stepOrder - 1).coerceAtLeast(0)
             currentProfile = currentProfile.copy(
-                actions = currentProfile.actions.map { if (it.id == updated.id) updated else it }
-                    .let { list ->
-                        val idx = list.indexOfFirst { it.id == updated.id }
-                        if (idx < 0) list else list
-                    }
+                actions = currentProfile.actions.mapIndexed { i, a ->
+                    if (i == sourceIndex) updated else a
+                }.mapIndexed { i, a -> a.copy(stepOrder = i + 1) }
             )
             syncOverlay()
         }

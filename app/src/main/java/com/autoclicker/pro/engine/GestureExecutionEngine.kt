@@ -196,23 +196,28 @@ class GestureExecutionEngine @Inject constructor(
 
         overlayManager.setTargetNodesTouchable(false)
         return suspendCancellableCoroutine { cont ->
-            val dispatched = svc.dispatchGesture(gesture, object : AccessibilityService.GestureResultCallback() {
-                override fun onCompleted(gestureDescription: GestureDescription?) {
-                    overlayManager.setTargetNodesTouchable(true)
-                    if (cont.isActive) cont.resume(true)
-                }
+            cont.invokeOnCancellation {
+                overlayManager.setTargetNodesTouchable(true)
+            }
+            try {
+                val dispatched = svc.dispatchGesture(gesture, object : AccessibilityService.GestureResultCallback() {
+                    override fun onCompleted(gestureDescription: GestureDescription?) {
+                        overlayManager.setTargetNodesTouchable(true)
+                        if (cont.isActive) cont.resume(true)
+                    }
 
-                override fun onCancelled(gestureDescription: GestureDescription?) {
+                    override fun onCancelled(gestureDescription: GestureDescription?) {
+                        overlayManager.setTargetNodesTouchable(true)
+                        if (cont.isActive) cont.resume(false)
+                    }
+                }, null)
+                if (!dispatched) {
                     overlayManager.setTargetNodesTouchable(true)
                     if (cont.isActive) cont.resume(false)
                 }
-            }, null)
-            if (!dispatched) {
+            } catch (t: Throwable) {
                 overlayManager.setTargetNodesTouchable(true)
-                if (cont.isActive) cont.resume(false)
-            }
-            cont.invokeOnCancellation {
-                overlayManager.setTargetNodesTouchable(true)
+                throw t
             }
         }
     }
