@@ -172,6 +172,7 @@ class AutoClickAccessibilityService : AccessibilityService() {
             val profile = repository.loadProfile(id) ?: return@launch
             currentProfile = profile.copy(actions = profile.actions.mapIndexed { i, a -> a.copy(stepOrder = i + 1) })
             engine.setActiveProfile(currentProfile)
+            overlayManager.revealTargetNodes()
             syncOverlay()
         }
     }

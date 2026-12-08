@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,6 +49,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -127,9 +129,11 @@ class OverlayManager @Inject constructor(
 
     fun show(profile: ScriptProfile, engineState: EngineState) {
         if (isShowing) {
+            _hideTargetNodes.value = false
             update(profile, engineState)
             return
         }
+        _hideTargetNodes.value = false
         _actions.value = profile.actions
         _engineState.value = engineState
         createNodesLayer()
@@ -159,10 +163,15 @@ class OverlayManager @Inject constructor(
         barView?.setContent { ControlBarContent(barDragModifier()) }
     }
 
+    fun revealTargetNodes() {
+        _hideTargetNodes.value = false
+        renderNodes()
+    }
+
     fun setTargetNodesTouchable(enabled: Boolean) {
         touchable = enabled
         nodeViews.values.forEach { h -> applyTouchableFlag(h.lp, enabled); runCatching { wm.updateViewLayout(h.view, h.lp) } }
-        _editingAction.value?.let { if (!enabled) _editingAction.value = null }
+        _editingAction.value?.let { if (!enabled) { _editingAction.value = null; syncBarFocus() } }
     }
 
     fun highlightStep(stepOrder: Int?) {
@@ -326,7 +335,7 @@ class OverlayManager @Inject constructor(
             existing.action = action
             existing.isEnd = isEnd
             existing.label = label
-            existing.view.setContent { NodeContent(key, label, _highlightStep.value == action.stepOrder, onClick = { _editingAction.value = action }) }
+            existing.view.setContent { NodeContent(key, label, _highlightStep.value == action.stepOrder, onClick = { _editingAction.value = action; syncBarFocus() }) }
             if (!existing.dragging) runCatching { wm.updateViewLayout(existing.view, existing.lp) }
             applyTouchableFlag(existing.lp, touchable)
             runCatching { wm.updateViewLayout(existing.view, existing.lp) }
@@ -345,7 +354,7 @@ class OverlayManager @Inject constructor(
             setViewTreeLifecycleOwner(owner)
             setViewTreeSavedStateRegistryOwner(owner)
             setViewTreeViewModelStoreOwner(owner)
-            setContent { NodeContent(key, label, _highlightStep.value == action.stepOrder, onClick = { _editingAction.value = action }) }
+            setContent { NodeContent(key, label, _highlightStep.value == action.stepOrder, onClick = { _editingAction.value = action; syncBarFocus() }) }
         }
         owner.onCreate(); owner.onResume()
         wm.addView(view, lp)
@@ -374,7 +383,21 @@ class OverlayManager @Inject constructor(
         }
     }
 
+    private fun syncBarFocus() {
+        val lp = barLp ?: return
+        val focusable = _editingAction.value != null
+        lp.flags = if (focusable) {
+            lp.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
+        } else {
+            lp.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+        }
+        runCatching { wm.updateViewLayout(barView, lp) }
+    }
+
     private fun nodeDragModifier(key: Long, onClick: () -> Unit): Modifier = Modifier
+        .pointerInput(key) {
+            detectTapGestures(onTap = { onClick() })
+        }
         .pointerInput(key) {
             detectDragGestures(
                 onDragStart = {
@@ -402,7 +425,6 @@ class OverlayManager @Inject constructor(
                 }
             )
         }
-        .clickable { onClick() }
 
     @Composable
     private fun NodeContent(key: Long, label: String, highlight: Boolean, onClick: () -> Unit) {
@@ -532,9 +554,9 @@ class OverlayManager @Inject constructor(
 
     @Composable
     private fun EditPanel(action: GestureAction) {
-        var delayText by mutableStateOf(action.delayAfterMs.toString())
-        var durText by mutableStateOf(action.durationMs.toString())
-        var repText by mutableStateOf(action.repeatCount.toString())
+        var delayText by remember(action.id, action.stepOrder, action.delayAfterMs) { mutableStateOf(action.delayAfterMs.toString()) }
+        var durText by remember(action.id, action.stepOrder, action.durationMs) { mutableStateOf(action.durationMs.toString()) }
+        var repText by remember(action.id, action.stepOrder, action.repeatCount) { mutableStateOf(action.repeatCount.toString()) }
         Box(
             modifier = Modifier
                 .width(170.dp)
@@ -546,7 +568,7 @@ class OverlayManager @Inject constructor(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("#${action.stepOrder} ${action.type}", color = Color(0xFFF3F4F6), fontSize = 11.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Text("X", color = Color(0xFF8E95A2), fontSize = 11.sp, modifier = Modifier.clickable { _editingAction.value = null; barView?.setContent { ControlBarContent(barDragModifier()) } }.padding(4.dp))
+                    Text("X", color = Color(0xFF8E95A2), fontSize = 11.sp, modifier = Modifier.clickable { _editingAction.value = null; syncBarFocus(); barView?.setContent { ControlBarContent(barDragModifier()) } }.padding(4.dp))
                 }
                 MiniField("Delay ms", delayText) { delayText = it.filter(Char::isDigit).take(6) }
                 MiniField("Durasi ms", durText) { durText = it.filter(Char::isDigit).take(6) }
@@ -560,11 +582,13 @@ class OverlayManager @Inject constructor(
                         )
                         onActionUpdated?.invoke(updated)
                         _editingAction.value = null
+                        syncBarFocus()
                         barView?.setContent { ControlBarContent(barDragModifier()) }
                     }
                     SmallBtn("HAPUS", Color(0xFFE53935), Modifier.weight(1f)) {
                         onActionDeleted?.invoke(action.id)
                         _editingAction.value = null
+                        syncBarFocus()
                         barView?.setContent { ControlBarContent(barDragModifier()) }
                     }
                 }
