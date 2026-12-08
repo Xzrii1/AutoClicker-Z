@@ -1,0 +1,248 @@
+================================================================================
+PANDUAN INSTALASI LINGKUNGAN GITHUB CODESPACES & OPENCODE
+================================================================================
+Jalankan perintah bash di bawah ini di terminal GitHub Codespaces sebelum 
+menjalankan OpenCode agar Android SDK (API 35), Gradle, dan OpenCode terpasang:
+
+# 1. Update sistem & install OpenJDK 17 + unzip/wget
+sudo apt-get update && sudo apt-get install -y openjdk-17-jdk wget unzip
+
+# 2. Install Android Command Line Tools & SDK (API 35 / Android 15)
+mkdir -p $HOME/android-sdk/cmdline-tools
+wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O cmdline-tools.zip
+unzip -q cmdline-tools.zip -d $HOME/android-sdk/cmdline-tools
+mv $HOME/android-sdk/cmdline-tools/cmdline-tools $HOME/android-sdk/cmdline-tools/latest
+rm cmdline-tools.zip
+
+# 3. Set Environment Variables secara permanen
+echo 'export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64' >> ~/.bashrc
+echo 'export ANDROID_HOME=$HOME/android-sdk' >> ~/.bashrc
+echo 'export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools' >> ~/.bashrc
+source ~/.bashrc
+
+# 4. Terima lisensi & install Platform Android 15 (API 35) + Build Tools
+yes | sdkmanager --licenses
+sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+# 5. Install OpenCode CLI
+curl -fsSL https://opencode.ai/install | bash
+source ~/.bashrc
+
+
+================================================================================
+ZERO-AMBIGUITY MASTER SPECIFICATION: AUTO CLICKER PRO (ANDROID API 26–35+)
+================================================================================
+
+0. KONTRAK EKSEKUSI MUTLAK AI AGENT (ZERO DEVIATION & ZERO FLUFF)
+Kamu adalah Principal Android Systems Engineer. Tugasmu adalah membangun aplikasi Android Native "Auto Clicker Pro" dari direktori kosong hingga berhasil dikompilasi otomatis menjadi file `app/build/outputs/apk/debug/app-debug.apk`.
+
+Aturan Kepatuhan Mutlak:
+1. DILARANG BERIMPROVISASI DI LUAR SPESIFIKASI: Ikuti persis versi library, nama package, struktur file, skema database, palet warna hex, dan logika matematika yang tertulis di dokumen ini.
+2. TOKEN EFFICIENCY (ZERO FLUFF):
+   * Jangan menulis komentar narasi panjang di dalam kode (`// fungsi ini digunakan untuk...`).
+   * Jangan mencetak ulang isi file kode ke chat setelah menulisnya ke disk.
+   * Gunakan Kotlin idiomatis yang ringkas dan 100% Jetpack Compose (tidak boleh ada file XML layout untuk Activity/Fragment/Overlay; overlay wajib memakai `ComposeView` dengan custom `LifecycleOwner`).
+3. 100% GRATIS, OPEN-SOURCE, TANPA IKLAN & 100% OFFLINE:
+   * DILARANG menambahkan SDK iklan, billing/VIP, analytics, atau `<uses-permission android:name="android.permission.INTERNET" />`.
+   * Jangan gunakan `GoogleFonts` runtime provider yang butuh internet; gunakan `FontFamily.SansSerif` dan `FontFamily.Monospace` dengan `fontFeatureSettings = "tnum"` agar 100% offline dan anti-crash.
+4. ZERO PLACEHOLDER: Setiap file wajib 100% lengkap dan siap kompilasi. Dilarang menulis `// TODO` atau `...`.
+5. SELF-HEALING AUTO-BUILD APK:
+   * Wajib membuat file Gradle Wrapper (`gradle/wrapper/gradle-wrapper.properties` versi `8.9`, script `gradlew`, dan `local.properties` berisi `sdk.dir=/home/codespace/android-sdk`). Jika `gradle-wrapper.jar` belum ada, unduh atau generate melalui `gradle wrapper --gradle-version 8.9` atau curl dari repositori resmi Gradle GitHub.
+   * Jalankan `./gradlew assembleDebug --no-daemon --stacktrace` setelah semua file selesai dibuat. Perbaiki setiap error kompilasi sampai `BUILD SUCCESSFUL`.
+
+--------------------------------------------------------------------------------
+
+1. SPESIFIKASI BUILD & VERSI DEPENDENSI PASTI (EXACT VERSIONS)
+* Namespace / ApplicationId: `com.autoclicker.pro`
+* minSdk = `26` | targetSdk = `35` | compileSdk = `35`
+* Kotlin = `2.0.21` | AGP = `8.7.2` | KSP = `2.0.21-1.0.27` | JVM Target = `17`
+* Exact Dependencies (`gradle/libs.versions.toml`):
+  * `androidx.core:core-ktx:1.15.0`
+  * `androidx.lifecycle:lifecycle-runtime-ktx:2.8.7`
+  * `androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7`
+  * `androidx.lifecycle:lifecycle-runtime-compose:2.8.7`
+  * `androidx.savedstate:savedstate-ktx:1.2.1`
+  * `androidx.activity:activity-compose:1.9.3`
+  * `androidx.compose:compose-bom:2024.10.01` (`ui`, `ui-graphics`, `ui-tooling-preview`, `material3`, `material-icons-extended`)
+  * `androidx.room:room-runtime:2.6.1`, `androidx.room:room-ktx:2.6.1`, `ksp("androidx.room:room-compiler:2.6.1")`
+  * `com.google.dagger:hilt-android:2.52`, `ksp("com.google.dagger:hilt-android-compiler:2.52")`
+  * `org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3`
+  * `org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0`
+
+Struktur Direktori Eksak (Jangan tambah/kurangi file di luar daftar ini):
+├── build.gradle.kts
+├── settings.gradle.kts
+├── gradle.properties
+├── local.properties
+├── gradlew
+├── gradle/
+│   ├── libs.versions.toml
+│   └── wrapper/
+│       ├── gradle-wrapper.jar
+│       └── gradle-wrapper.properties
+└── app/
+    ├── build.gradle.kts
+    └── src/main/
+        ├── AndroidManifest.xml
+        ├── res/
+        │   ├── values/
+        │   │   ├── strings.xml
+        │   │   └── themes.xml
+        │   └── xml/
+        │       └── accessibility_service_config.xml
+        └── java/com/autoclicker/pro/
+            ├── AutoClickerApp.kt
+            ├── di/AppModule.kt
+            ├── domain/
+            │   ├── DomainModels.kt
+            │   └── HumanizerMath.kt
+            ├── data/
+            │   ├── DatabaseEntities.kt
+            │   ├── AppDatabase.kt
+            │   └── ScriptRepository.kt
+            ├── engine/
+            │   ├── GestureExecutionEngine.kt
+            │   └── HardwareSafetyObserver.kt
+            ├── service/
+            │   ├── AutoClickAccessibilityService.kt
+            │   └── OverlayManager.kt
+            ├── util/SystemHelpers.kt
+            └── ui/
+                ├── MainActivity.kt
+                ├── MainViewModel.kt
+                └── DashboardComponents.kt
+
+--------------------------------------------------------------------------------
+
+2. KONTRAK DATA & SKEMA DATABASE (`DomainModels.kt` & `DatabaseEntities.kt`)
+
+2.1 Domain Models (`com.autoclicker.pro.domain`):
+* `enum class GestureType { CLICK, SWIPE }`
+* `data class GestureAction`:
+  - `val id: Long = 0L`
+  - `val profileId: Long = 0L`
+  - `val stepOrder: Int` (1-based index: 1, 2, 3...)
+  - `val type: GestureType`
+  - `val startX: Float`
+  - `val startY: Float`
+  - `val endX: Float` (Untuk `CLICK`, bernilai sama dengan `startX`)
+  - `val endY: Float` (Untuk `CLICK`, bernilai sama dengan `startY`)
+  - `val durationMs: Long` (Default `50L` untuk CLICK, `300L` untuk SWIPE; wajib di-clamp `>= 1L`)
+  - `val delayAfterMs: Long` (Jeda setelah gestur ini selesai sebelum langkah berikutnya; default `100L`; clamp `>= 1L`)
+  - `val repeatCount: Int = 1` (Jumlah pengulangan titik ini sebelum lanjut ke `stepOrder + 1`; clamp `>= 1`)
+* `data class AntiDetectConfig`:
+  - `val enabled: Boolean = false`
+  - `val randomDelayMaxMs: Long = 0L` (Range `0L..10000L`)
+  - `val randomDurationMaxMs: Long = 0L` (Range `0L..5000L`)
+  - `val randomPositionRadiusPx: Int = 0` (Range `0..200`)
+* `data class ScriptProfile`:
+  - `val id: Long = 0L`
+  - `val name: String`
+  - `val globalLoopCount: Int = 0` (`0` = Infinite loop; `> 0` = Berhenti setelah N siklus penuh)
+  - `val startDelaySeconds: Int = 0` (Hitung mundur sebelum klik pertama; `0..3600`)
+  - `val autoStopMinutes: Int = 0` (`0` = Nonaktif; `> 0` = Berhenti otomatis setelah N menit)
+  - `val stopOnScreenOff: Boolean = true` (Selalu aktif secara default)
+  - `val stopOnIncomingCall: Boolean = true`
+  - `val stopOnVolumeDown: Boolean = true`
+  - `val antiDetect: AntiDetectConfig = AntiDetectConfig()`
+  - `val actions: List<GestureAction> = emptyList()`
+  - `val updatedAt: Long = System.currentTimeMillis()`
+* `sealed interface EngineState`:
+  - `data object Idle : EngineState`
+  - `data class Countdown(val remainingSeconds: Int) : EngineState`
+  - `data class Running(val currentCycle: Int, val totalCycles: Int, val activeStepOrder: Int) : EngineState`
+  - `data object Paused : EngineState`
+  - `data class Stopped(val reason: String) : EngineState`
+
+2.2 Room Database & Multi-Save Contract (`AppDatabase.kt` & `ScriptRepository.kt`):
+* Tabel `script_profiles` (`@Entity`) dan `gesture_actions` (`@Entity` dengan `@ForeignKey(entity = ScriptProfileEntity::class, parentColumns = ["id"], childColumns = ["profileId"], onDelete = ForeignKey.CASCADE)`).
+* **1 Save = Semua Data:** Fungsi `@Transaction suspend fun saveFullProfile(profile: ScriptProfile): Long` wajib menyimpan profil beserta seluruh daftar `GestureAction` (letak X/Y, urutan, durasi, jeda, pengulangan, setting loop & anti-deteksi) secara atomik.
+* **Unlimited Profiles:** Mendukung simpan banyak profil tanpa batas, duplikasi profil, ganti nama, hapus, dan muat profil langsung dari Floating Bar.
+* **JSON Export/Import:** Gunakan `@Serializable` DTO pada `ScriptRepository.kt` untuk mengekspor dan mengimpor profil ke file `.json` melalui Android Storage Access Framework (`ActivityResultContracts.CreateDocument` & `OpenDocument`).
+
+--------------------------------------------------------------------------------
+
+3. LOGIKA MATEMATIKA, ENGINE & KEAMANAN ANDROID 15+
+
+3.1 `HumanizerMath.kt` (Algoritma Presisi & Anti-Deteksi):
+* **Polar Coordinate Randomization:** Jika `antiDetect.enabled && randomPositionRadiusPx > 0`:
+  - $r = \text{radiusPx} \times \sqrt{\text{Random.nextDouble()}}$
+  - $\theta = 2\pi \times \text{Random.nextDouble()}$
+  - $x' = (x + r \cos\theta).\text{toFloat().coerceIn}(0f, \text{screenWidth} - 1f)$
+  - $y' = (y + r \sin\theta).\text{toFloat().coerceIn}(0f, \text{screenHeight} - 1f)$
+* **Quadratic Bézier Swipe Path:** Untuk `GestureType.SWIPE`, buat `Path`:
+  - Hitung titik tengah $(M_x, M_y) = ((x_1 + x_2)/2, (y_1 + y_2)/2)$.
+  - Hitung vektor tegak lurus $(\Delta x, \Delta y) = (-(y_2 - y_1), x_2 - x_1)$.
+  - Geser titik kontrol $(C_x, C_y)$ sebesar faktor acak `[-0.08f..0.08f]` dari vektor tegak lurus, lalu panggil `path.moveTo(x1, y1)` dan `path.quadTo(cx, cy, x2, y2)`.
+* **Duration & Delay Jitter:** Tambahkan `Random.nextLong(0, maxJitter + 1)` dan pastikan hasil akhir selalu `.coerceAtLeast(1L)` (sebab `StrokeDescription` Android melempar `IllegalArgumentException` jika durasi <= 0).
+
+3.2 `GestureExecutionEngine.kt` & Bypass Sentuhan Overlay:
+* Gunakan `CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)`. Jangan pernah memakai `Thread.sleep()`.
+* **CRITICAL OVERLAY TOUCH BYPASS:** Sebelum memanggil `accessibilityService.dispatchGesture(...)`, panggil `overlayManager.setTargetNodesTouchable(false)` (menambahkan flag `WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE` pada semua lingkaran target overlay agar klik sintetis menembus lingkaran dan mengenai aplikasi di bawahnya). Segera di dalam `GestureResultCallback.onCompleted()` dan `onCancelled()`, kembalikan `overlayManager.setTargetNodesTouchable(true)`.
+* Gunakan `suspendCancellableCoroutine` untuk menunggu `GestureResultCallback` selesai sebelum menjalankan `delay(finalDelayMs)` dan melangkah ke gestur berikutnya.
+
+3.3 `HardwareSafetyObserver.kt` (Auto-Stop Mutlak Saat HP Mati):
+* Daftarkan `BroadcastReceiver` dinamis di dalam `AutoClickAccessibilityService.onServiceConnected()` untuk `Intent.ACTION_SCREEN_OFF` dan `Intent.ACTION_SHUTDOWN` (un-register di `onDestroy()`).
+* **Rule Mutlak:** Ketika `ACTION_SCREEN_OFF` diterima dan `activeProfile.stopOnScreenOff == true`, wajib langsung memanggil `engine.emergencyStop("Layar HP mati")` yang membatalkan job korutin seketika dan mengubah `EngineState` ke `Stopped`.
+* Tambahkan juga:
+  1. `onKeyEvent(event: KeyEvent)` di `AutoClickAccessibilityService`: jika `event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN && event.action == KeyEvent.ACTION_DOWN` saat status `EngineState.Running`, panggil `engine.emergencyStop("Tombol Volume Bawah ditekan")` dan `return true`.
+  2. `TelephonyCallback` (API 31+) / `PhoneStateListener` (API 26–30) dengan blok `try-catch (SecurityException)` untuk memanggil `engine.emergencyStop("Panggilan telepon masuk")` saat status dering (`CALL_STATE_RINGING`).
+
+3.4 Kepatuhan Android 15+ (`AndroidManifest.xml` & `SystemHelpers.kt`):
+* Wajib pasang `android:foregroundServiceType="specialUse"` pada `<service android:name=".service.AutoClickAccessibilityService">` beserta:
+  ```xml
+  <property
+      android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+      android:value="Automated UI accessibility gesture execution and floating overlay controller" />
+  ```
+* Di `accessibility_service_config.xml`, set `android:canPerformGestures="true"`, `android:canRetrieveWindowContent="false"`, dan `android:accessibilityFlags="flagDefault|flagRetrieveInteractiveWindows|flagRequestFilterKeyEvents"`.
+* `SystemHelpers.kt`: Sediakan pengecekan `Settings.canDrawOverlays(context)`, status aktif `AccessibilityManager`, izin `POST_NOTIFICATIONS` (API 33+), serta dialog panduan **Restricted Settings** khusus Android 13–15+ (`Build.VERSION.SDK_INT >= 33`) dengan tombol langsung menuju `Settings.ACTION_APPLICATION_DETAILS_SETTINGS`.
+
+--------------------------------------------------------------------------------
+
+4. ANTI-AI-SLOP UI/UX DESIGN SYSTEM (SPESIFIKASI VISUAL EKSPLISIT)
+
+DILARANG KERAS membuat UI generik "AI Slop" (dilarang memakai gradien ungu/biru, drop shadow tebal, corner radius 28dp+, atau emoji pada label). Terapkan estetika **"Tactile Precision Utility / Industrial Instrument"**: datar, garis tepi `1.dp` tegas, sudut presisi `8.dp`, dan angka tabular monospace.
+
+4.1 Palet Warna Eksak (Sediakan Toggle Dark Mode & Light Mode di TopAppBar):
+* **Mode Gelap (Default — "Obsidian Signal"):**
+  - `Background = Color(0xFF0D0F12)`
+  - `Surface = Color(0xFF16191E)`
+  - `SurfaceVariant = Color(0xFF1E2229)`
+  - `BorderStrokeColor = Color(0xFF2A303A)` (`1.dp` solid border di semua card & input pill)
+  - `Primary = Color(0xFFFF5500)` (Signal Orange — tombol aksi utama & indikator aktif)
+  - `OnPrimary = Color(0xFFFFFFFF)`
+  - `Danger = Color(0xFFE53935)` (Tombol Stop / Hapus)
+  - `Success = Color(0xFF00C853)` (Indikator Service Aktif)
+  - `TextPrimary = Color(0xFFF3F4F6)` | `TextSecondary = Color(0xFF8E95A2)`
+* **Mode Terang ("Drafting Paper"):**
+  - `Background = Color(0xFFF4F4F0)`
+  - `Surface = Color(0xFFFFFFFF)`
+  - `SurfaceVariant = Color(0xFFEAEAE4)`
+  - `BorderStrokeColor = Color(0xFFD4D4CC)`
+  - `Primary = Color(0xFFFF5500)` | `OnPrimary = Color(0xFFFFFFFF)`
+  - `TextPrimary = Color(0xFF111315)` | `TextSecondary = Color(0xFF5C626D)`
+
+4.2 Tipografi & Komponen UI:
+* Judul & Label: `FontFamily.SansSerif`, `FontWeight.SemiBold` / `FontWeight.Bold`, letter-spacing `-0.3.sp`.
+* Semua nilai angka (`ms`, detik, jumlah siklus, koordinat `X/Y`, nomor node): WAJIB memakai `FontFamily.Monospace` dengan `fontFeatureSettings = "tnum"`.
+* **Main Dashboard (`MainActivity.kt`):**
+  - TopAppBar datar dengan border bawah `1.dp`, judul `"AUTO CLICKER PRO"`, badge status `[ AKTIF ]` / `[ MATI ]`, tombol toggle tema (Dark/Light), tombol Profil Tersimpan, tombol Import/Export JSON, dan tombol Reset Default.
+  - 4 Kartu Pengaturan Terstruktur (`RoundedCornerShape(8.dp)`, `BorderStroke(1.dp, BorderStrokeColor)`):
+    1. *PENGATURAN GESTUR BAWAAN*: Jeda antar gestur (`ms`), Durasi klik/tahan (`ms`), Durasi swipe (`ms`).
+    2. *KONTROL SIKLUS & TIMER*: Jumlah siklus loop (`0` = Tak Terbatas), Waktu mulai tertunda (`detik`), Auto-stop timer (`menit`).
+    3. *ANTI-DETEKSI (HUMANIZER)*: Switch aktifkan, Waktu tunda acak (`ms`), Durasi acak (`ms`), Radius posisi acak (`px`).
+    4. *KEAMANAN HARDWARE (FAIL-SAFE)*: Switch Auto-Stop saat layar HP mati (Default ON), Switch Volume Bawah Kill-Switch, Switch Auto-Stop saat telepon masuk.
+  - Bottom Bar tetap dengan 1 tombol besar (`height = 54.dp`, `RoundedCornerShape(8.dp)`): `"MULAI LAYANAN"` (`#FF5500`) / `"HENTIKAN LAYANAN"` (`#E53935`).
+* **Floating Control Bar & Target Nodes (`OverlayManager.kt`):**
+  - Floating Control Bar: Panel vertikal ramping (`width = 52.dp`, `RoundedCornerShape(8.dp)`, background `Color(0xEE16191E)`, border `1.dp` `Color(0xFF3A414D)`) yang dapat digeser (`detectDragGestures`) dan dilipat (*collapse*) menjadi tombol ikon kecil. Berisi tombol: `Play/Pause`, `Tambah Klik (+)`, `Tambah Swipe`, `Hapus Terakhir (-)`, `Save/Load Profil`, dan `Tutup Overlay`.
+  - Target Node Overlay: Lingkaran presisi diameter `46.dp` dengan ring luar `2.dp` warna `#FF5500`, garis crosshair tipis di bagian dalam, dan nomor urut monospace (`1`, `2`, `3`...). Untuk `SWIPE`, tampilkan 2 lingkaran (`1A` dan `1B`) yang dihubungkan garis panah canvas. Mengetuk node membuka dialog mini untuk mengedit `delayAfterMs`, `durationMs`, `repeatCount`, atau menghapus node tersebut.
+
+--------------------------------------------------------------------------------
+
+5. PROTOKOL EKSEKUSI MANDIRI (LANGKAH DEMI LANGKAH)
+1. Buat file konfigurasi Gradle (`settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `gradle/libs.versions.toml`, `app/build.gradle.kts`, `local.properties`) dan pastikan Gradle Wrapper (`gradlew` + `gradle-wrapper.properties`) tersedia dan executable (`chmod +x gradlew`).
+2. Buat `AndroidManifest.xml`, `strings.xml`, `themes.xml`, dan `accessibility_service_config.xml`.
+3. Implementasikan seluruh file Kotlin sesuai struktur di Bagian 1 secara berurutan: `AutoClickerApp.kt`, `DomainModels.kt`, `HumanizerMath.kt`, `DatabaseEntities.kt`, `AppDatabase.kt`, `ScriptRepository.kt`, `GestureExecutionEngine.kt`, `HardwareSafetyObserver.kt`, `SystemHelpers.kt`, `OverlayManager.kt`, `AutoClickAccessibilityService.kt`, `AppModule.kt`, `MainViewModel.kt`, `DashboardComponents.kt`, dan `MainActivity.kt`.
+4. Jalankan perintah `./gradlew assembleDebug --no-daemon --stacktrace`.
+5. Jika terdapat error kompilasi, baca stacktrace, perbaiki langsung pada file yang bermasalah, dan ulangi build hingga menghasilkan `app/build/outputs/apk/debug/app-debug.apk`.
